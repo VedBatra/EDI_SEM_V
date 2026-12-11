@@ -1,560 +1,281 @@
-"""Shared enterprise Dark-SOC design system and UI helpers for SentinelBank SOC."""
+"""SentinelBank SOC design system (dark, professional, animated).
+
+Shared CSS + HTML component helpers for every dashboard page.
+All colors flow through CSS custom properties; motion respects
+prefers-reduced-motion.
+"""
 from __future__ import annotations
 
-import html
-import os
-
-import httpx
 import streamlit as st
-
-API = os.environ.get("CDA_API_URL", "http://127.0.0.1:8000")
-
-# Consistent dark Plotly styling used across all charts
-PLOTLY_DARK = {
-    "paper_bgcolor": "rgba(0,0,0,0)",
-    "plot_bgcolor": "rgba(10, 15, 30, 0.45)",
-    "font": {"family": "Inter, sans-serif", "color": "#94a3b8", "size": 12},
-    "hoverlabel": {
-        "bgcolor": "#0f172a",
-        "bordercolor": "#38bdf8",
-        "font": {"family": "JetBrains Mono, monospace", "color": "#f1f5f9", "size": 12},
-    },
-    "legend": {
-        "bgcolor": "rgba(15, 23, 42, 0.6)",
-        "bordercolor": "rgba(148, 163, 184, 0.15)",
-        "borderwidth": 1,
-        "font": {"color": "#cbd5e1", "size": 11},
-    },
-}
-
-CYBER_PALETTE = [
-    "#00e5ff",  # cyan
-    "#8b5cf6",  # violet
-    "#f43f5e",  # crimson
-    "#f59e0b",  # amber
-    "#10b981",  # emerald
-    "#3b82f6",  # blue
-    "#ec4899",  # pink
-    "#14b8a6",  # teal
-    "#f97316",  # orange
-    "#6366f1",  # indigo
-]
-
-SEVERITY_COLORS = {
-    "CRITICAL": "#ff2d75",
-    "HIGH": "#ffb020",
-    "MEDIUM": "#00e5ff",
-    "LOW": "#2dd4a0",
-}
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
-
 :root {
-  --bg-base: #060913;
-  --bg-surface: rgba(15, 23, 42, 0.72);
-  --bg-surface-hover: rgba(20, 30, 54, 0.88);
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-accent: rgba(0, 229, 255, 0.32);
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-cyan: #00e5ff;
-  --accent-violet: #8b5cf6;
-  --accent-green: #2dd4a0;
-  --accent-amber: #ffb020;
-  --accent-red: #ff2d75;
+  --bg: #070b14; --panel: rgba(17,24,39,.55); --line: rgba(148,163,184,.16);
+  --cyan: #22d3ee; --violet: #a78bfa; --red: #fb7185; --amber: #fbbf24;
+  --green: #34d399; --ink: #e6edf7; --muted: #8b9bbd;
+  --grad: linear-gradient(90deg, #22d3ee, #7c3aed 55%, #fb7185);
 }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap');
 
-html, body, .stApp {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-  color: var(--text-primary);
-}
-
+html, body, .stApp { font-family: Inter, system-ui, sans-serif !important; }
 .stApp {
   background:
-    radial-gradient(900px 520px at 88% -8%, rgba(0, 229, 255, 0.11) 0%, transparent 60%),
-    radial-gradient(760px 480px at 10% 10%, rgba(124, 58, 237, 0.10) 0%, transparent 62%),
-    linear-gradient(180deg, #070b17 0%, #050811 100%) !important;
+    radial-gradient(900px 480px at 12% -8%, rgba(124,58,237,.16), transparent 60%),
+    radial-gradient(1000px 520px at 88% -12%, rgba(34,211,238,.13), transparent 55%),
+    radial-gradient(800px 600px at 50% 120%, rgba(251,113,133,.08), transparent 60%),
+    var(--bg) !important;
+  color: var(--ink);
 }
+/* faint grid overlay */
+.stApp::after {
+  content:""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+  background-image:
+    linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px);
+  background-size: 44px 44px; z-index: 0;
+}
+section.main > div { position: relative; z-index: 1; }
 
-/* Main container spacing */
-.block-container {
-  padding-top: 1.5rem !important;
-  padding-bottom: 2.5rem !important;
-  max-width: 1440px;
-}
-
-/* Sidebar styling */
-section[data-testid="stSidebar"] {
-  background: linear-gradient(180deg, #080d1c 0%, #060913 100%) !important;
-  border-right: 1px solid rgba(56, 189, 248, 0.14) !important;
-}
-section[data-testid="stSidebar"] .stMarkdown hr {
-  border-color: rgba(148, 163, 184, 0.12);
-}
-
-/* Sidebar brand header */
-.sb-brand {
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.10), rgba(139, 92, 246, 0.12));
-  border: 1px solid rgba(0, 229, 255, 0.22);
-  border-radius: 14px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-}
-.sb-brand .sb-title {
-  font-size: 0.96rem;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  color: #f8fafc;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sb-brand .sb-sub {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  color: #7dd3fc;
-  margin-top: 4px;
-  letter-spacing: 0.4px;
-}
-
-/* Hero Banner */
+/* ── hero ─────────────────────────────────────────────────────── */
 .hero {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.78) 60%, rgba(30, 27, 75, 0.55) 100%);
-  border: 1px solid rgba(0, 229, 255, 0.24);
-  border-radius: 18px;
-  padding: 20px 26px;
-  margin-bottom: 16px;
-  box-shadow:
-    0 12px 36px rgba(0, 0, 0, 0.45),
-    0 0 40px rgba(0, 229, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
+  position: relative; overflow: hidden;
+  border-radius: 20px; padding: 26px 30px; margin-bottom: 4px;
+  background: linear-gradient(135deg, rgba(34,211,238,.10), rgba(124,58,237,.14) 60%, rgba(251,113,133,.08));
+  border: 1px solid rgba(34,211,238,.28);
+  box-shadow: 0 0 60px rgba(34,211,238,.10), inset 0 0 80px rgba(0,0,0,.35);
 }
 .hero::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #00e5ff, #8b5cf6, #ff2d75, transparent);
-  opacity: 0.85;
+  content:""; position:absolute; inset:-2px;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.06) 50%, transparent 70%);
+  background-size: 220% 100%; animation: sheen 9s linear infinite;
 }
-.hero-left { flex: 1 1 520px; }
-.hero-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@keyframes sheen { 0% {background-position: 220% 0;} 100% {background-position: -120% 0;} }
 .hero h1 {
-  background: linear-gradient(95deg, #f8fafc 0%, #7dd3fc 45%, #c4b5fd 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-size: 1.85rem;
-  font-weight: 800;
-  margin: 0;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  margin:0; font-size:2.05rem; font-weight:800; letter-spacing:.4px;
+  background: var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent;
 }
-.hero .sub {
-  color: #94a3b8;
-  font-size: 0.9rem;
-  margin-top: 5px;
-  line-height: 1.45;
-}
+.hero .sub { color: var(--muted); margin-top:6px; font-size:.92rem; }
+.hero .pills { margin-top:10px; }
 
-/* Metric KPI Cards */
-.metric-grid {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 14px;
+/* ── KPI cards ───────────────────────────────────────────────── */
+.kpis { display:grid; gap:14px; }
+.kpi {
+  position:relative; border-radius:16px; padding:16px 18px 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
+  border:1px solid var(--line); backdrop-filter: blur(8px);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
-.metric-card {
-  position: relative;
-  background: linear-gradient(180deg, rgba(20, 29, 51, 0.85) 0%, rgba(11, 16, 30, 0.85) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 14px;
-  padding: 14px 16px;
-  text-align: left;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+.kpi:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0,0,0,.45); }
+.kpi .icon { font-size:1.3rem; margin-bottom:4px; }
+.kpi .val { font-size:1.75rem; font-weight:800; letter-spacing:.4px; line-height:1.1; }
+.kpi .lbl { color:var(--muted); font-size:.68rem; text-transform:uppercase; letter-spacing:1.6px; margin-top:3px; }
+.kpi::after {
+  content:""; position:absolute; left:16px; right:16px; bottom:0; height:2px;
+  border-radius:2px; background: var(--accent, var(--cyan)); opacity:.65;
 }
-.metric-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 229, 255, 0.42);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 20px rgba(0, 229, 255, 0.08);
-}
-.metric-card .lbl {
-  color: #8b9dc3;
-  font-size: 0.69rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  margin-bottom: 6px;
-}
-.metric-card .val {
-  font-size: 1.65rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-.metric-card .hint {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  color: #64748b;
-  margin-top: 5px;
-}
-.v-cyan { color: #00e5ff; }
-.v-red { color: #ff2d75; }
-.v-amber { color: #ffb020; }
-.v-green { color: #2dd4a0; }
-.v-violet { color: #a78bfa; }
-.v-white { color: #f1f5f9; }
+.c-cyan{color:var(--cyan);--accent:var(--cyan)} .c-violet{color:var(--violet);--accent:var(--violet)}
+.c-red{color:var(--red);--accent:var(--red)} .c-amber{color:var(--amber);--accent:var(--amber)}
+.c-green{color:var(--green);--accent:var(--green)} .c-white{color:var(--ink);--accent:#94a3b8}
 
-/* Elevated Glass Card / Run Card */
-.soc-card, .run-card {
-  background: linear-gradient(180deg, rgba(17, 25, 45, 0.82) 0%, rgba(10, 15, 28, 0.82) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  border-radius: 16px;
-  padding: 16px 20px;
-  margin-bottom: 14px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-.soc-card-warn {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.10), rgba(15, 23, 42, 0.88));
-  border: 1px solid rgba(245, 158, 11, 0.32);
-  border-radius: 14px;
-  padding: 12px 18px;
-  margin-bottom: 14px;
-  color: #fde68a;
-  font-size: 0.86rem;
-}
-.run-card .run-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+/* ── sections ────────────────────────────────────────────────── */
+.sec { display:flex; align-items:center; gap:10px; margin:22px 0 12px; }
+.sec .bar { width:5px; height:22px; border-radius:3px; background: var(--grad); box-shadow:0 0 12px rgba(34,211,238,.5); }
+.sec h3 { margin:0; font-size:1.06rem; letter-spacing:.4px; color:var(--ink); font-weight:700; }
+.sec .hint { color:var(--muted); font-size:.8rem; margin-left:auto; }
 
-/* Status Dots */
-.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-.dot-run { background: #ffb020; box-shadow: 0 0 12px #ffb020; animation: pulse 1.2s infinite; }
-.dot-done { background: #2dd4a0; box-shadow: 0 0 10px rgba(45, 212, 160, 0.65); }
-.dot-crit { background: #ff2d75; box-shadow: 0 0 10px rgba(255, 45, 117, 0.65); }
-.mono { font-family: 'JetBrains Mono', monospace; }
-
-/* Stage pipeline */
-.stage-chain { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.stage-pill {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  letter-spacing: 0.4px;
-  border: 1px solid;
+/* ── panels & chips ───────────────────────────────────────────── */
+.panel {
+  border-radius:16px; padding:16px 20px; margin-bottom:14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+  border:1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.35);
 }
-.p-done { color: #2dd4a0; border-color: rgba(45, 212, 160, 0.45); background: rgba(45, 212, 160, 0.08); }
-.p-run  { color: #ffb020; border-color: rgba(255, 176, 32, 0.55); background: rgba(255, 176, 32, 0.09); animation: pulse 1.8s infinite; }
-.p-warn { color: #ff2d75; border-color: rgba(255, 45, 117, 0.55); background: rgba(255, 45, 117, 0.08); }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.52; } }
-
-/* Agent Terminal */
-.terminal {
-  background: #04070f;
-  border: 1px solid rgba(0, 229, 255, 0.22);
-  border-radius: 14px;
-  padding: 14px 18px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
-  color: #cbd5e1;
-  max-height: 440px;
-  overflow-y: auto;
-  line-height: 1.65;
-  box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.65);
-}
-.terminal .t { color: #64748b; }
-.terminal .agent-det { color: #00e5ff; font-weight: 600; }
-.terminal .agent-law { color: #ffb020; font-weight: 600; }
-.terminal .agent-scr { color: #a78bfa; font-weight: 600; }
-.terminal .agent-eng { color: #2dd4a0; font-weight: 600; }
-.terminal .agent-app { color: #ff2d75; font-weight: 600; }
-
-/* Chips / Badges */
 .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.67rem;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 6px;
-  margin: 2px 4px 2px 0;
-  letter-spacing: 0.4px;
-  white-space: nowrap;
+  display:inline-block; font-size:.66rem; font-weight:700; letter-spacing:.6px;
+  padding:3px 10px; border-radius:7px; margin:2px 4px 2px 0; border:1px solid;
 }
-.chip-allow, .chip-low, .chip-green {
-  background: rgba(45, 212, 160, 0.13);
-  color: #34d399;
-  border: 1px solid rgba(45, 212, 160, 0.38);
-}
-.chip-approval, .chip-high, .chip-amber {
-  background: rgba(255, 176, 32, 0.13);
-  color: #fbbf24;
-  border: 1px solid rgba(255, 176, 32, 0.38);
-}
-.chip-deny, .chip-crit, .chip-red {
-  background: rgba(255, 45, 117, 0.15);
-  color: #fb7185;
-  border: 1px solid rgba(255, 45, 117, 0.45);
-}
-.chip-info, .chip-medium, .chip-cyan {
-  background: rgba(0, 229, 255, 0.11);
-  color: #38bdf8;
-  border: 1px solid rgba(0, 229, 255, 0.32);
-}
-.chip-violet {
-  background: rgba(139, 92, 246, 0.14);
-  color: #c4b5fd;
-  border: 1px solid rgba(139, 92, 246, 0.38);
-}
-.chip-muted {
-  background: rgba(100, 116, 139, 0.14);
-  color: #94a3b8;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-}
+.ch-allow { color:var(--green); border-color:rgba(52,211,153,.45); background:rgba(52,211,153,.10); }
+.ch-warn  { color:var(--amber); border-color:rgba(251,191,36,.45); background:rgba(251,191,36,.10); }
+.ch-deny  { color:var(--red); border-color:rgba(251,113,133,.45); background:rgba(251,113,133,.10); }
+.ch-info  { color:var(--cyan); border-color:rgba(34,211,238,.4); background:rgba(34,211,238,.09); }
+.ch-crit  { color:#ff9db1; border-color:rgba(251,113,133,.55); background:rgba(251,113,133,.14); }
+.ch-vio   { color:var(--violet); border-color:rgba(167,139,250,.45); background:rgba(167,139,250,.10); }
 
-/* Section Headers */
-.sec {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 20px 0 10px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+/* ── pipeline timeline ───────────────────────────────────────── */
+.tl { position:relative; margin:10px 0 4px; padding-left:26px; }
+.tl::before { content:""; position:absolute; left:8px; top:6px; bottom:6px; width:2px;
+  background: linear-gradient(180deg, var(--cyan), var(--violet)); opacity:.5; border-radius:2px; }
+.tl-item { position:relative; margin:10px 0; }
+.tl-item::before {
+  content:""; position:absolute; left:-24px; top:5px; width:11px; height:11px; border-radius:50%;
+  background: var(--dot, var(--cyan)); box-shadow:0 0 10px var(--dot, var(--cyan));
 }
-.sec-left { display: flex; align-items: center; gap: 10px; }
-.sec .bar {
-  width: 4px;
-  height: 20px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #00e5ff, #8b5cf6);
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
-}
-.sec h3 {
-  margin: 0;
-  font-size: 1.03rem;
-  font-weight: 700;
-  color: #f1f5f9;
-  letter-spacing: 0.2px;
-}
-.sec .sec-sub {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  color: #64748b;
-}
+.tl-item .t { color:var(--muted); font-size:.72rem; font-family:'JetBrains Mono',monospace; }
+.tl-item .s { font-weight:700; font-size:.86rem; }
 
-/* Native Streamlit Widget Refinements */
-div[data-testid="stDataFrame"] {
-  border: 1px solid rgba(148, 163, 184, 0.16) !important;
-  border-radius: 14px !important;
-  overflow: hidden;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+/* stage pills */
+.stage-pill {
+  font-family:'JetBrains Mono',monospace; font-size:.66rem; font-weight:600;
+  padding:4px 11px; border-radius:999px; border:1px solid; margin:3px 4px 3px 0;
+  display:inline-block; letter-spacing:.4px;
 }
+.p-done { color:var(--green); border-color:rgba(52,211,153,.5); background:rgba(52,211,153,.07); }
+.p-run  { color:var(--amber); border-color:rgba(251,191,36,.55); background:rgba(251,191,36,.08); animation:pulse 1.6s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
 
+/* ── terminal ────────────────────────────────────────────────── */
+.term {
+  border-radius:14px; overflow:hidden; border:1px solid rgba(34,211,238,.22);
+  background:#04060c; box-shadow: inset 0 0 60px rgba(0,0,0,.6), 0 10px 30px rgba(0,0,0,.5);
+}
+.term .bar { display:flex; gap:7px; align-items:center; padding:9px 14px;
+  background:linear-gradient(90deg, rgba(34,211,238,.10), rgba(124,58,237,.10)); border-bottom:1px solid rgba(148,163,184,.14);}
+.term .bar i { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.term .bar .title { margin-left:8px; color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:.72rem; }
+.term .body {
+  padding:14px 18px; font-family:'JetBrains Mono',monospace; font-size:.78rem;
+  color:#a5e9ff; max-height:430px; overflow-y:auto; line-height:1.65;
+}
+.term .body .t { color:#57688f; }
+.term .body .caret { display:inline-block; width:8px; height:14px; background:var(--cyan);
+  vertical-align:-2px; animation: pulse 1s infinite; }
+.a-eng{color:var(--green)} .a-det{color:var(--cyan)} .a-law{color:var(--amber)} .a-scr{color:var(--violet)} .a-app{color:var(--red)}
+
+/* ── run cards ────────────────────────────────────────────────── */
+.run-card {
+  border-radius:18px; padding:18px 22px; margin-bottom:16px;
+  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.018));
+  border:1px solid var(--line); box-shadow: 0 12px 36px rgba(0,0,0,.4);
+  transition: border-color .2s ease, transform .15s ease;
+}
+.run-card:hover { border-color: rgba(34,211,238,.4); }
+.dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.dot-run { background:var(--amber); box-shadow:0 0 12px var(--amber); animation:pulse 1.2s infinite; }
+.dot-done { background:var(--green); box-shadow:0 0 10px rgba(52,211,153,.6); }
+
+/* ── native widget polish ────────────────────────────────────── */
+h1, h2, h3, h4 { color: var(--ink) !important; }
+div[data-testid="stDataFrame"] { border:1px solid var(--line); border-radius:14px; overflow:hidden;
+  box-shadow: 0 8px 26px rgba(0,0,0,.35); }
+div[data-testid="stMetric"] { background: var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+.stButton > button {
+  border-radius: 12px !important; border: 1px solid rgba(34,211,238,.35) !important;
+  background: linear-gradient(135deg, rgba(34,211,238,.12), rgba(124,58,237,.12)) !important;
+  color: var(--ink) !important; font-weight: 600 !important;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.stButton > button:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(34,211,238,.25); }
+.stButton > button[kind="primary"] {
+  background: linear-gradient(135deg, #0891b2, #7c3aed) !important; color: #fff !important;
+  border: none !important;
+}
 div[data-testid="stExpander"] {
-  background: rgba(15, 23, 42, 0.58) !important;
-  border: 1px solid rgba(148, 163, 184, 0.15) !important;
-  border-radius: 12px !important;
-}
-
-div[data-testid="stVerticalBlockBorderWrapper"] > div {
-  border-color: rgba(148, 163, 184, 0.18) !important;
-  border-radius: 14px !important;
-  background: rgba(15, 23, 42, 0.52) !important;
-}
-
-.stTabs [data-baseweb="tab-list"] {
-  gap: 6px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  border:1px solid var(--line) !important; border-radius:14px !important;
+  background: rgba(17,24,39,.45) !important;
 }
 .stTabs [data-baseweb="tab"] {
-  border-radius: 10px 10px 0 0;
-  padding: 8px 18px;
-  font-weight: 600;
-  color: #94a3b8;
-  background: rgba(15, 23, 42, 0.4);
+  border-radius: 12px 12px 0 0 !important; padding: 8px 18px !important; color: var(--muted) !important;
+  background: transparent !important; font-weight: 600;
 }
-.stTabs [aria-selected="true"] {
-  color: #00e5ff !important;
-  background: rgba(0, 229, 255, 0.08) !important;
-}
+.stTabs [aria-selected="true"] { color: var(--cyan) !important;
+  background: linear-gradient(180deg, rgba(34,211,238,.14), transparent) !important;
+  border-bottom: 2px solid var(--cyan) !important; }
+.stTabs [data-baseweb="tab-highlight"] { background: var(--grad) !important; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: rgba(34,211,238,.28); border-radius: 6px; }
+::-webkit-scrollbar-track { background: rgba(148,163,184,.06); }
+div[data-testid="stSidebar"] { background: rgba(7,11,20,.85) !important; border-right:1px solid var(--line); }
+.brand-mini { font-family:'JetBrains Mono',monospace; font-size:.68rem; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
 
-.stButton > button, .stDownloadButton > button {
-  border-radius: 10px !important;
-  font-weight: 600 !important;
-  transition: all 0.16s ease !important;
-}
-.stButton > button[kind="primary"] {
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%) !important;
-  border: 1px solid rgba(56, 189, 248, 0.45) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.25) !important;
-}
-.stButton > button[kind="primary"]:hover {
-  box-shadow: 0 6px 22px rgba(0, 229, 255, 0.38) !important;
-  transform: translateY(-1px);
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
-::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(0, 229, 255, 0.5); }
-
-/* Responsive grid fallback */
-@media (max-width: 900px) {
-  .metric-grid { grid-template-columns: repeat(2, 1fr) !important; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
 </style>
 """
 
 
-def esc(value: object) -> str:
-    """Escape arbitrary values for safe HTML interpolation."""
-    return html.escape("" if value is None else str(value), quote=True)
-
-
-def apply() -> None:
-    """Inject the shared Dark-SOC stylesheet."""
+def apply():
     st.markdown(CSS, unsafe_allow_html=True)
 
 
-def render_sidebar_brand(extra_caption: str = "") -> None:
-    """Render a consistent SentinelBank SOC header and safety badge in the sidebar."""
-    with st.sidebar:
-        st.markdown(
-            '<div class="sb-brand">'
-            '<div class="sb-title">🛡️ SentinelBank SOC</div>'
-            '<div class="sb-sub">OFFLINE · MULTI-AGENT · SIMULATION</div>'
-            '</div>',
-            unsafe_allow_html=True,
-        )
-        if extra_caption:
-            st.caption(extra_caption)
-
-
-def hero(title: str, subtitle: str, right_html: str = "") -> None:
-    """Render the page hero banner with optional right-side status badges."""
-    right_block = f'<div class="hero-right">{right_html}</div>' if right_html else ""
+def hero(title: str, subtitle: str, chips: list[tuple[str, str]] | None = None):
+    pills = ""
+    if chips:
+        pills = '<div class="pills">' + "".join(
+            f'<span class="chip {cls}">{txt}</span>' for txt, cls in chips) + "</div>"
     st.markdown(
-        f"""<div class="hero">
-  <div class="hero-left">
-    <h1>{esc(title)}</h1>
-    <div class="sub">{esc(subtitle)}</div>
-  </div>
-  {right_block}
-</div>""",
-        unsafe_allow_html=True,
-    )
+        f'<div class="hero"><h1>{title}</h1>'
+        f'<div class="sub">{subtitle}</div>{pills}</div>',
+        unsafe_allow_html=True)
 
 
-def section_header(title: str, subtitle: str = "") -> None:
-    """Render a styled section header with gradient accent bar."""
-    sub_html = f'<span class="sec-sub">{esc(subtitle)}</span>' if subtitle else ""
+def kpi_row(items: list[tuple[str, str, str, str]],
+            cols: int | None = None):
+    """items: [(icon, label, value, color-class)] rendered as one grid row."""
+    n = cols or len(items)
+    cells = "".join(
+        f'<div class="kpi {color}"><div class="icon">{icon}</div>'
+        f'<div class="val">{value}</div><div class="lbl">{label}</div></div>'
+        for icon, label, value, color in items)
     st.markdown(
-        f'<div class="sec"><div class="sec-left"><div class="bar"></div>'
-        f'<h3>{esc(title)}</h3></div>{sub_html}</div>',
-        unsafe_allow_html=True,
-    )
+        f'<div class="kpis" style="display:grid;'
+        f'grid-template-columns:repeat({n},1fr);">{cells}</div>',
+        unsafe_allow_html=True)
 
 
-def chip(text: object, variant: str = "info") -> str:
-    """Return an HTML badge chip with automatic HTML escaping."""
-    return f'<span class="chip chip-{esc(variant)}">{esc(text)}</span>'
+def section(title: str, hint: str = ""):
+    h = f'<span class="hint">{hint}</span>' if hint else ""
+    st.markdown(f'<div class="sec"><div class="bar"></div><h3>{title}</h3>{h}</div>',
+                unsafe_allow_html=True)
 
 
-def severity_chip(severity: str) -> str:
-    """Return a color-coded severity chip."""
-    sev = (severity or "UNKNOWN").upper()
-    mapping = {
-        "CRITICAL": "crit",
-        "HIGH": "high",
-        "MEDIUM": "medium",
-        "LOW": "low",
-    }
-    return chip(sev, mapping.get(sev, "muted"))
+def panel(html: str):
+    st.markdown(f'<div class="panel">{html}</div>', unsafe_allow_html=True)
 
 
-def decision_chip(decision: str) -> str:
-    """Return a color-coded compliance decision chip."""
-    dec = (decision or "UNKNOWN").upper()
-    mapping = {
-        "ALLOW": "allow",
-        "REQUIRE_APPROVAL": "approval",
-        "DENY": "deny",
-    }
-    return chip(dec, mapping.get(dec, "info"))
+def chips_row(pairs: list[tuple[str, str]]):
+    st.markdown("".join(f'<span class="chip {cls}">{txt}</span>'
+                        for txt, cls in pairs), unsafe_allow_html=True)
 
 
-def metrics_row(items: list[tuple]) -> None:
-    """Render a responsive KPI card grid.
+def timeline(steps: list[tuple[str, str, str, str]]):
+    """steps: (time, agent_label, stage_text, color-class)."""
+    items = "".join(
+        f'<div class="tl-item" style="--dot: var(--{"cyan" if c=="c-cyan" else "violet" if c=="c-violet" else "green" if c=="c-green" else "amber" if c=="c-amber" else "red"})">'
+        f'<span class="t">{t}</span> · <span class="s">{agent}</span> — {stage}</div>'
+        for t, agent, stage, c in steps)
+    st.markdown(f'<div class="tl">{items}</div>', unsafe_allow_html=True)
 
-    Each item is (label, value, color_class) or (label, value, color_class, hint).
-    """
-    cards = []
-    for item in items:
-        label, value, color = item[0], item[1], item[2]
-        hint = item[3] if len(item) > 3 else ""
-        hint_html = f'<div class="hint">{esc(hint)}</div>' if hint else ""
-        cards.append(
-            f'<div class="metric-card">'
-            f'<div class="lbl">{esc(label)}</div>'
-            f'<div class="val {esc(color)}">{esc(value)}</div>'
-            f'{hint_html}</div>'
-        )
+
+def terminal(lines: list[str], title: str = "agent-activity.log — live"):
+    body = "<br/>".join(lines)
     st.markdown(
-        f'<div class="metric-grid" style="grid-template-columns:repeat({len(items)}, minmax(0, 1fr));">'
-        f'{"".join(cards)}</div>',
-        unsafe_allow_html=True,
+        f'''<div class="term"><div class="bar">
+  <i style="background:#fb7185"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i>
+  <span class="title">{title}</span></div>
+  <div class="body">{body}<span class="caret"></span></div></div>''',
+        unsafe_allow_html=True)
+
+
+def stage_pills(done: set[tuple[str, str]], order: list[tuple[str, str]]) -> str:
+    html = ""
+    for agent, stage in order:
+        if (agent, stage) in done:
+            html += f'<span class="stage-pill p-done">✓ {stage}</span>'
+        else:
+            html += f'<span class="stage-pill p-run">◌ {stage}</span>'
+    return html
+
+
+def plotly_dark(fig) -> None:
+    """Apply SOC chart styling in-place."""
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#8b9bbd", family="Inter"),
+        margin=dict(t=14, b=10, l=10, r=10),
+        xaxis=dict(gridcolor="rgba(148,163,184,.10)", zeroline=False),
+        yaxis=dict(gridcolor="rgba(148,163,184,.10)", zeroline=False),
+        legend=dict(bgcolor="rgba(0,0,0,0)"),
     )
-
-
-def api_get(path: str, params: dict | None = None, timeout: float = 30.0):
-    """Perform a safe GET against the FastAPI backend."""
-    r = httpx.get(f"{API}{path}", params=params, timeout=timeout, trust_env=False)
-    r.raise_for_status()
-    return r.json()
-
-
-def api_request(method: str, path: str, json_body: dict | None = None,
-                params: dict | None = None, timeout: float = 60.0):
-    """Perform an HTTP request against the FastAPI backend with UI error handling."""
-    r = httpx.request(method, f"{API}{path}", json=json_body, params=params,
-                      timeout=timeout, trust_env=False)
-    if r.status_code >= 400:
-        st.error(f"API error {r.status_code}: {r.text[:300]}")
-        return None
-    return r.json()
-
-
-def require_backend() -> None:
-    """Show a clean connection banner and stop if the FastAPI backend is down."""
-    try:
-        api_get("/health", timeout=5.0)
-    except Exception:
-        st.markdown(
-            '<div class="soc-card-warn">'
-            '<strong>Backend API unreachable</strong> — Start the FastAPI server with '
-            '<code>python run.py api</code> (expected at <code>' + esc(API) + '</code>).'
-            '</div>',
-            unsafe_allow_html=True,
-        )
-        st.stop()
+    return fig

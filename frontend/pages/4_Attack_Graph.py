@@ -1,16 +1,26 @@
-"""Page: Attack Graph (interactive Plotly, built from DB incident data)."""
+"""Page: Attack Graph — styled interactive visualization."""
 from __future__ import annotations
 
 import os
+import sys
+from pathlib import Path
 
 import httpx
+import networkx as nx
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from theme import apply, hero, section, kpi_row, chips_row, plotly_dark  # noqa: E402
+
 API = os.environ.get("CDA_API_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="Attack Graph", page_icon="🕸️", layout="wide")
-st.title("🕸️ Attack Relationship Graph")
+apply()
+hero("🕸️ Attack Relationship Graph",
+     "Built from the incident's actual linked events — attackers, hosts, "
+     "lateral movement and blast radius",
+     chips=[("DB-BACKED GRAPH", "ch-info")])
 
 
 def get(path, params=None):
@@ -25,20 +35,20 @@ if not incidents:
     st.stop()
 
 uid = st.selectbox("Incident",
-                   [f"{i['incident_uid']} — {i['attack_category']}"
-                    for i in incidents])
+                   [f"{i['incident_uid']} — {i['attack_category']} "
+                    f"[{i['severity']}]" for i in incidents])
 inc_uid = uid.split(" — ")[0]
 g = get(f"/api/incidents/{inc_uid}/attack-graph")
+nodes, edges = g["nodes"], g["edges"]
 
-nodes = g["nodes"]
-edges = g["edges"]
+kpi_row([("🔵", "graph nodes", str(len(nodes)), "c-cyan"),
+         ("🔗", "directed edges", str(len(edges)), "c-violet"),
+         ("💥", "critical reachable",
+          f"{len(g['blast_radius']['critical_reachable'])}/"
+          f"{len(g['blast_radius']['critical_assets'])}", "c-red"),
+         ("🌐", "total reachable hosts",
+          str(g["blast_radius"]["total_reachable_hosts"]), "c-amber")], cols=4)
 
-st.markdown(f"**{len(nodes)} nodes / {len(edges)} edges** — built from the "
-            "incident's actual linked events.")
-
-fig = go.Figure()
-xs, ys, labels, texts = [], [], [], []
-import networkx as nx
 G = nx.DiGraph()
 for e in edges:
     G.add_edge(e["source"], e["target"], weight=e["weight"],
@@ -47,38 +57,45 @@ for n in nodes:
     G.add_node(n["id"], **{k: v for k, v in n.items() if k != "id"})
 pos = nx.spring_layout(G, seed=42, k=1.1)
 
+fig = go.Figure()
 for e in edges:
     x0, y0 = pos[e["source"]]
     x1, y1 = pos[e["target"]]
     fig.add_trace(go.Scatter(
         x=[x0, x1, None], y=[y0, y1, None], mode="lines",
-        line=dict(width=min(1 + e["weight"] / 8, 6)),
-        hovertext=f"{e['source']} → {e['target']} ({e['weight']} events)",
+        line=dict(width=min(1 + e["weight"] / 8, 7),
+                 color="rgba(167,139,250,.55)"),
+        hovertext=f"{e['source']} → {e['target']} · {e['weight']} events",
         hoverinfo="text", showlegend=False))
 
+SYMBOLS = {"attacker": "triangle-down", "user": "circle",
+           "host": "square", "process": "diamond"}
 for n in nodes:
     x, y = pos[n["id"]]
-    symbol = ({"attacker": "triangle-down", "user": "circle",
-               "host": "square", "process": "diamond"}
-              .get(n.get("kind"), "square"))
-    size = {"CRITICAL": 26, "HIGH": 19, "MEDIUM": 14}.get(n.get("criticality", "?"), 12)
+    crit = n.get("criticality") == "CRITICAL"
     fig.add_trace(go.Scatter(
-        x=[x], y=[y], mode="markers+text", text=[n["id"]], textposition="top center",
-        marker=dict(symbol=symbol, size=size,
-                    color="#c0392b" if n.get("criticality") == "CRITICAL" else "#2980b9"),
-        hovertext=f"{n['id']}<br>zone={n.get('zone')}<br>criticality={n.get('criticality')}",
+        x=[x], y=[y], mode="markers+text", text=[n["id"]],
+        textposition="top center", textfont=dict(color="#e6edf7", size=11),
+        marker=dict(symbol=SYMBOLS.get(n.get("kind"), "square"),
+                    size=30 if crit else 22,
+                    color="#fb7185" if crit else "#22d3ee",
+                    line=dict(width=1, color="#070b14")),
+        hovertext=(f"{n['id']}<br>kind={n.get('kind')}<br>"
+                   f"zone={n.get('zone')}<br>criticality={n.get('criticality')}"),
         hoverinfo="text", showlegend=False))
 
-fig.update_layout(height=640, margin=dict(l=10, r=10, t=30, b=10),
-                  title=f"Attack graph — {inc_uid}")
-st.plotly_chart(fig, use_container_width=True)
+fig.update_layout(height=660, title="")
+st.plotly_chart(plotly_dark(fig), use_container_width=True)
 
-st.subheader("Blast radius")
+section("Blast radius", "reachable assets from attacker nodes")
 br = g["blast_radius"]
-c1, c2 = st.columns(2)
-c1.metric("Critical assets reachable",
-          f"{len(br['critical_reachable'])}/{len(br['critical_assets'])}")
-c2.metric("Total reachable hosts", br["total_reachable_hosts"])
+chips_row([("attacker · " + a, "ch-deny") for a in br["attacker_nodes"]]
+          + [("critical asset · " + c, "ch-crit")
+             for c in br["critical_reachable"]]
+          + [("critical asset · " + c, "ch-allow")
+             for c in br["critical_assets"]
+             if c not in br["critical_reachable"]])
 st.json(br)
 
-st.dataframe(pd.DataFrame(edges), use_container_width=True)
+section("Edge ledger")
+st.dataframe(pd.DataFrame(edges), use_container_width=True, height=260)
