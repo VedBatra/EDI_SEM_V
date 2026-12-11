@@ -1,0 +1,58 @@
+{
+  "documents": [
+    {
+      "file": "nist_csf_20.md",
+      "title": "NIST Cybersecurity Framework 2.0 (Public Summary)",
+      "source_url": "https://www.nist.gov/cyberframework",
+      "version": "CSF 2.0",
+      "publication_date": "2024-02-26",
+      "license": "US public domain",
+      "retrieved": "2026-12-05"
+    },
+    {
+      "file": "nist_sp800_61.md",
+      "title": "NIST SP 800-61 Rev.2 Incident Handling Guide (Summary)",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+      "version": "Rev. 2",
+      "publication_date": "2012-08-01",
+      "license": "US public domain",
+      "retrieved": "2026-12-05"
+    },
+    {
+      "file": "pci_dss_v4.md",
+      "title": "PCI DSS v4.0 Requirements (Educational Summary)",
+      "source_url": "https://www.pcisecuritystandards.org/standards/pci-dss/",
+      "version": "v4.0",
+      "publication_date": "2022-03-31",
+      "license": "summarized; full standard (c) PCI SSC",
+      "retrieved": "2026-12-05"
+    },
+    {
+      "file": "iso_27001_controls.md",
+      "title": "ISO/IEC 27001:2022 Annex A Controls (Educational Summary)",
+      "source_url": "https://www.iso.org/standard/27001",
+      "version": "2022",
+      "publication_date": "2022-10-25",
+      "license": "paraphrased summary; full standard (c) ISO",
+      "retrieved": "2026-12-05"
+    },
+    {
+      "file": "rbi_cyber_guidelines.md",
+      "title": "RBI Cyber Security & Digital Payment Security Guidelines (Public Summary)",
+      "source_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=10382",
+      "version": "2016 framework + 2020 controls",
+      "publication_date": "2016-06-02",
+      "license": "public notifications",
+      "retrieved": "2026-12-05"
+    },
+    {
+      "file": "internal_soc_playbook.md",
+      "title": "SentinelBank Internal SOC Playbook (Fictional)",
+      "source_url": null,
+      "version": "1.0",
+      "publication_date": "2026-12-05",
+      "license": "project-authored, synthetic",
+      "retrieved": "2026-12-05"
+    }
+  ]
+}

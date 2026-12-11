@@ -1,0 +1,24 @@
+{
+  "total_events": 20000,
+  "attack_events": 6000,
+  "normal_events": 14000,
+  "attack_ratio": 0.3,
+  "scenarios": 29,
+  "category_distribution": {
+    "FAILED_LOGIN": 1306,
+    "PORT_SCAN": 1015,
+    "SUSPICIOUS_PROCESS": 468,
+    "NORMAL": 13802,
+    "UNAUTHORIZED_ACCESS": 410,
+    "BRUTE_FORCE": 726,
+    "PRIVILEGE_ESCALATION": 6,
+    "LATERAL_MOVEMENT": 6,
+    "DATA_EXFILTRATION": 67,
+    "DOS": 2194
+  },
+  "split_distribution": {
+    "test": 3548,
+    "train": 13844,
+    "val": 2608
+  }
+}

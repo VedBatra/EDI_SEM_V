@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.db-wal
+*.db-shm
+models/*.joblib
+models/chroma/
+reports/*.pdf
+datasets/generated/*.csv
+datasets/generated/*.json
+datasets/processed/*
+!datasets/README.md
+.pytest_cache/
+.streamlit/secrets.toml
